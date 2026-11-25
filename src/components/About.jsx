@@ -1,15 +1,13 @@
 import React from 'react';
 import { Section } from '@astryxdesign/core/Section';
 import { Heading } from '@astryxdesign/core/Heading';
-import { Text } from '@astryxdesign/core/Text';
 import { Card } from '@astryxdesign/core/Card';
 import { Grid } from '@astryxdesign/core/Grid';
 import { Badge } from '@astryxdesign/core/Badge';
 import { VStack } from '@astryxdesign/core/VStack';
 import { HStack } from '@astryxdesign/core/HStack';
-import { Divider } from '@astryxdesign/core/Divider';
 import { profileData } from '../data/profileData';
-import { Atom, Brain, Dna, Server, GraduationCap, Briefcase } from 'lucide-react';
+import { Atom, Brain, Dna, Server, ArrowRight } from 'lucide-react';
 
 const categoryIcons = {
   "Molecular Dynamics & Structural Biology": Atom,
@@ -18,165 +16,90 @@ const categoryIcons = {
   "HPC & Scientific Computing": Server
 };
 
+const pipelineSteps = [
+  { step: '01', title: 'Target & Pocket', metric: 'AlphaFold + MSMs', color: 'text-emerald-500' },
+  { step: '02', title: 'Generative Design', metric: 'SE(3) Diffusion', color: 'text-blue-500' },
+  { step: '03', title: 'FEP Scoring', metric: '60+ µs GPU MD', color: 'text-purple-500' },
+  { step: '04', title: 'Wet-Lab Hit', metric: 'Nanomolar SPR', color: 'text-amber-500' },
+];
+
 export default function About() {
   return (
-    <Section id="about" variant="section" padding={6} className="py-16 border-t border-b border-[var(--app-border)] bg-[var(--app-surface-subtle)]/60 transition-colors duration-200">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6">
+    <Section id="about" variant="section" padding={6} className="py-14 border-t border-b border-[var(--app-border)] bg-[var(--app-surface-subtle)]/50 transition-colors duration-200">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <VStack gap={8}>
-          
-          {/* Section Header */}
-          <VStack gap={2}>
-            <HStack gap={2} vAlign="center">
-              <Badge label="Background & Expertise" variant="neutral" size="sm" />
-            </HStack>
-            <Heading level={2} weight="bold">
-              About Me & Scientific Philosophy
-            </Heading>
-            <p className="text-base sm:text-lg text-[var(--app-text-muted)]">
-              Bridging classical biophysics, atomistic molecular dynamics, and geometric deep learning to revolutionize therapeutics.
-            </p>
-          </VStack>
 
-          {/* Research Narrative Card */}
-          <Card padding={5} elevation="none" className="border border-[var(--app-border)] bg-[var(--app-card-bg)] shadow-sm">
-            <VStack gap={4}>
-              <Heading level={4} weight="semibold">
-                🔬 From Microsecond Trajectories to Generative Molecules
+          {/* Header */}
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+            <VStack gap={2}>
+              <Badge label="Workflow & Stack" variant="neutral" size="sm" />
+              <Heading level={2} weight="bold">
+                From Physics to Therapeutics
               </Heading>
-              <div className="text-[var(--app-text)] leading-relaxed space-y-3 text-sm sm:text-base">
-                <p>
-                  I am a Computational Biologist and Drug Discovery Scientist specializing in <strong>Structure-Based Drug Design (SBDD)</strong>. 
-                  My research integrates all-atom <strong>Molecular Dynamics (MD)</strong>, <strong>Free Energy Perturbation (FEP)</strong> alchemical calculations, and state-of-the-art <strong>Geometric Deep Learning / GNNs</strong> to uncover cryptic allosteric pockets and design high-affinity lead candidates.
-                </p>
-                <p>
-                  Currently leading computational lead-optimization pipelines at <strong>Helix BioTherapeutics Labs</strong> in San Francisco, I interface directly with wet-lab crystallographers and medicinal chemists to guide synthetic priorities and validate predictions via in-vitro SPR and enzymatic assays.
-                </p>
-              </div>
             </VStack>
+            <p className="text-sm text-[var(--app-text-muted)] max-w-md">
+              Senior Computational Researcher at Helix BioTherapeutics • Ph.D., MIT
+            </p>
+          </div>
+
+          {/* Animated Drug Discovery Pipeline Graphic */}
+          <Card padding={5} elevation="none" className="border border-[var(--app-border)] bg-[var(--app-card-bg)] overflow-hidden">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-center">
+              {pipelineSteps.map((item, idx) => (
+                <div key={item.step} className="relative flex items-center gap-3 p-3 rounded-xl bg-[var(--app-surface-subtle)] border border-[var(--app-border)] hover:border-emerald-500 transition-all">
+                  <div className={`text-xl font-black font-mono ${item.color}`}>
+                    {item.step}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold text-[var(--app-text)] truncate">
+                      {item.title}
+                    </div>
+                    <div className="text-xs font-mono text-[var(--app-text-subtle)] truncate">
+                      {item.metric}
+                    </div>
+                  </div>
+                  {idx < pipelineSteps.length - 1 && (
+                    <ArrowRight className="hidden lg:block w-4 h-4 text-[var(--app-text-subtle)] shrink-0 animate-pulse" />
+                  )}
+                </div>
+              ))}
+            </div>
           </Card>
 
-          {/* Technical Competencies Matrix */}
-          <VStack gap={4}>
-            <Heading level={3} weight="semibold">
-              Technical Competency Matrix
-            </Heading>
-            <Grid columns={{ minWidth: 240, max: 2 }} gap={4}>
-              {profileData.skills.map((skillGroup, idx) => {
-                const IconComponent = categoryIcons[skillGroup.category] || Atom;
-                return (
-                  <Card
-                    key={idx}
-                    padding={4}
-                    elevation="none"
-                    className="border border-[var(--app-border)] bg-[var(--app-card-bg)] hover:border-emerald-500 transition-colors shadow-sm"
-                  >
-                    <VStack gap={3}>
-                      <HStack gap={2} vAlign="center">
-                        <div className="p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300">
-                          <IconComponent className="w-5 h-5" />
-                        </div>
-                        <Heading level={4} weight="semibold" className="text-sm sm:text-base">
-                          {skillGroup.category}
-                        </Heading>
-                      </HStack>
-                      <div className="flex flex-wrap gap-1.5 pt-1">
-                        {skillGroup.items.map((item, itemIdx) => (
-                          <span
-                            key={itemIdx}
-                            className="text-xs px-2 py-0.5 rounded-md border border-[var(--app-border)] bg-[var(--app-tag-bg)] text-[var(--app-tag-text)] font-medium"
-                          >
-                            {item}
-                          </span>
-                        ))}
+          {/* Compact 4-Card Visual Skill Grid */}
+          <Grid columns={{ minWidth: 230, max: 4 }} gap={4}>
+            {profileData.skills.map((skillGroup, idx) => {
+              const IconComponent = categoryIcons[skillGroup.category] || Atom;
+              return (
+                <Card
+                  key={idx}
+                  padding={4}
+                  elevation="none"
+                  className="border border-[var(--app-border)] bg-[var(--app-card-bg)] hover:-translate-y-1 hover:border-emerald-500 transition-all duration-200"
+                >
+                  <VStack gap={3}>
+                    <HStack gap={2} vAlign="center">
+                      <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                        <IconComponent className="w-5 h-5" />
                       </div>
-                    </VStack>
-                  </Card>
-                );
-              })}
-            </Grid>
-          </VStack>
-
-          <Divider />
-
-          {/* Experience & Education Split */}
-          <Grid columns={{ minWidth: 300, max: 2 }} gap={6}>
-            
-            {/* Experience Column */}
-            <VStack gap={4}>
-              <HStack gap={2} vAlign="center">
-                <Briefcase className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                <Heading level={3} weight="semibold">
-                  Recent Experience
-                </Heading>
-              </HStack>
-
-              <VStack gap={3}>
-                {profileData.experience.slice(0, 2).map((exp, idx) => (
-                  <Card
-                    key={idx}
-                    padding={4}
-                    elevation="none"
-                    className="border border-[var(--app-border)] bg-[var(--app-card-bg)] shadow-sm"
-                  >
-                    <VStack gap={2}>
-                      <div className="flex justify-between items-start gap-2">
-                        <div>
-                          <Heading level={4} weight="semibold">
-                            {exp.role}
-                          </Heading>
-                          <div className="text-xs text-[var(--app-text-muted)] font-medium">
-                            {exp.company} • {exp.location}
-                          </div>
-                        </div>
-                        <Badge label={exp.period} variant="neutral" size="sm" />
-                      </div>
-                      <p className="text-xs sm:text-sm text-[var(--app-text-muted)] mt-1">
-                        {exp.description}
-                      </p>
-                    </VStack>
-                  </Card>
-                ))}
-              </VStack>
-            </VStack>
-
-            {/* Education Column */}
-            <VStack gap={4}>
-              <HStack gap={2} vAlign="center">
-                <GraduationCap className="w-5 h-5 text-blue-600 dark:text-blue-400" />
-                <Heading level={3} weight="semibold">
-                  Education
-                </Heading>
-              </HStack>
-
-              <VStack gap={3}>
-                {profileData.education.map((edu, idx) => (
-                  <Card
-                    key={idx}
-                    padding={4}
-                    elevation="none"
-                    className="border border-[var(--app-border)] bg-[var(--app-card-bg)] shadow-sm"
-                  >
-                    <VStack gap={2}>
-                      <div className="flex justify-between items-start gap-2">
-                        <div>
-                          <Heading level={4} weight="semibold">
-                            {edu.degree}
-                          </Heading>
-                          <div className="text-xs text-[var(--app-text-muted)] font-medium">
-                            {edu.institution}
-                          </div>
-                        </div>
-                        <Badge label={edu.year} variant="neutral" size="sm" />
-                      </div>
-                      <p className="text-xs sm:text-sm text-[var(--app-text-muted)] mt-1">
-                        {edu.notes}
-                      </p>
-                    </VStack>
-                  </Card>
-                ))}
-              </VStack>
-            </VStack>
-
+                      <Heading level={4} weight="semibold" className="text-sm">
+                        {skillGroup.category.split('&')[0].trim()}
+                      </Heading>
+                    </HStack>
+                    <div className="flex flex-wrap gap-1.5">
+                      {skillGroup.items.slice(0, 4).map((item, itemIdx) => (
+                        <span
+                          key={itemIdx}
+                          className="text-[11px] px-2 py-0.5 rounded-md border border-[var(--app-border)] bg-[var(--app-tag-bg)] text-[var(--app-tag-text)] font-mono"
+                        >
+                          {item}
+                        </span>
+                      ))}
+                    </div>
+                  </VStack>
+                </Card>
+              );
+            })}
           </Grid>
 
         </VStack>

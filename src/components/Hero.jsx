@@ -1,152 +1,108 @@
 import React from 'react';
 import { Section } from '@astryxdesign/core/Section';
 import { Heading } from '@astryxdesign/core/Heading';
-import { Text } from '@astryxdesign/core/Text';
 import { Button } from '@astryxdesign/core/Button';
 import { Badge } from '@astryxdesign/core/Badge';
-import { Card } from '@astryxdesign/core/Card';
 import { VStack } from '@astryxdesign/core/VStack';
 import { HStack } from '@astryxdesign/core/HStack';
 import { Grid } from '@astryxdesign/core/Grid';
 import { profileData } from '../data/profileData';
 import { GithubIcon, LinkedinIcon, ScholarIcon } from './Icons';
-import { MapPin, Mail, Activity } from 'lucide-react';
+import MolecularCanvas from './MolecularCanvas';
 
 export default function Hero({ onOpenResume }) {
   return (
-    <Section id="hero" variant="transparent" padding={0} className="relative pt-10 pb-16 md:pt-16 md:pb-24">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6">
-        <VStack gap={6} hAlign="center" className="text-center">
-          
-          {/* Status Badge */}
-          <HStack gap={2} vAlign="center" hAlign="center" wrap="wrap">
-            <Badge
-              label="🧬 Biotech & Drug Discovery"
-              variant="success"
-              size="md"
-            />
-            <Badge
-              label="Open for Collaborations"
-              variant="neutral"
-              size="md"
-            />
-          </HStack>
+    <Section id="hero" variant="transparent" padding={0} className="relative pt-8 pb-14 md:pt-14 md:pb-20">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
 
-          {/* Headline and Title */}
-          <VStack gap={3} hAlign="center" className="max-w-3xl">
-            <Heading level={1} type="display-1" weight="bold" justify="center">
-              {profileData.name}
-            </Heading>
-            <Heading level={3} color="secondary" weight="medium" justify="center">
-              {profileData.title}
-            </Heading>
-            <p className="text-lg md:text-xl text-[var(--app-text-muted)] leading-relaxed max-w-2xl mx-auto mt-2">
-              {profileData.bio}
-            </p>
-          </VStack>
+          {/* Left Column: Minimalist Intro */}
+          <div className="lg:col-span-5 animate-fade-up">
+            <VStack gap={5}>
+              <HStack gap={2} wrap="wrap">
+                <Badge label="🧬 AI Drug Discovery" variant="success" size="md" />
+                <Badge label="San Francisco, CA" variant="neutral" size="md" />
+              </HStack>
 
-          {/* Location & Metadata Pill */}
-          <HStack gap={4} vAlign="center" hAlign="center" wrap="wrap" className="text-sm text-[var(--app-text-subtle)]">
-            <span className="inline-flex items-center gap-1.5">
-              <MapPin className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              {profileData.location}
-            </span>
-            <span>•</span>
-            <span className="inline-flex items-center gap-1.5">
-              <Mail className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              {profileData.email}
-            </span>
-            <span>•</span>
-            <span className="inline-flex items-center gap-1.5">
-              <Activity className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              Helix BioTherapeutics & MIT
-            </span>
-          </HStack>
+              <VStack gap={2}>
+                <Heading level={1} type="display-1" weight="bold">
+                  {profileData.name}
+                </Heading>
+                <p className="text-base sm:text-lg font-medium text-[var(--app-text-muted)]">
+                  Computational Biologist &amp; Molecular Dynamics Researcher
+                </p>
+              </VStack>
 
-          {/* Action CTAs */}
-          <HStack gap={3} vAlign="center" hAlign="center" wrap="wrap" className="pt-2">
-            <Button
-              label="Explore Projects"
-              variant="primary"
-              size="lg"
-              href="#projects"
-            />
-            <Button
-              label="Get In Touch"
-              variant="secondary"
-              size="lg"
-              href="#contact"
-            />
-            <Button
-              label="View Full CV"
-              variant="ghost"
-              size="lg"
-              onClick={onOpenResume}
-            />
-          </HStack>
+              <p className="text-sm sm:text-base text-[var(--app-text-muted)] leading-relaxed">
+                Simulating protein-ligand dynamics and training geometric deep learning models to accelerate therapeutic discovery.
+              </p>
 
-          {/* Social Profiles Row */}
-          <HStack gap={2} vAlign="center" hAlign="center" wrap="wrap" className="pt-1">
-            <a
-              href={profileData.github}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] hover:bg-[var(--app-surface-subtle)] text-[var(--app-text)] text-xs font-medium transition-all shadow-sm"
-            >
-              <GithubIcon className="w-4 h-4" />
-              GitHub
-            </a>
-            <a
-              href={profileData.scholar}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] hover:bg-[var(--app-surface-subtle)] text-[var(--app-text)] text-xs font-medium transition-all shadow-sm"
-            >
-              <ScholarIcon className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-              Google Scholar
-            </a>
-            <a
-              href={profileData.linkedin}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] hover:bg-[var(--app-surface-subtle)] text-[var(--app-text)] text-xs font-medium transition-all shadow-sm"
-            >
-              <LinkedinIcon className="w-4 h-4 text-blue-700 dark:text-blue-400" />
-              LinkedIn
-            </a>
-            <a
-              href={`mailto:${profileData.email}`}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] hover:bg-[var(--app-surface-subtle)] text-[var(--app-text)] text-xs font-medium transition-all shadow-sm"
-            >
-              <Mail className="w-4 h-4 text-rose-500 dark:text-rose-400" />
-              Email Direct
-            </a>
-          </HStack>
+              <HStack gap={3} wrap="wrap">
+                <Button label="Explore Work" variant="primary" size="lg" href="#projects" />
+                <Button label="View CV" variant="secondary" size="lg" onClick={onOpenResume} />
+              </HStack>
 
-          {/* Key Metrics Grid */}
-          <div className="w-full pt-8">
-            <Grid columns={{ minWidth: 200, max: 4 }} gap={3}>
-              {profileData.stats.map((stat, i) => (
-                <Card
-                  key={i}
-                  padding={3}
-                  elevation="none"
-                  className="border border-[var(--app-border)] bg-[var(--app-card-bg)] hover:border-emerald-500 transition-colors shadow-sm"
+              {/* Compact Social Icon Strip */}
+              <HStack gap={2} vAlign="center" className="pt-1">
+                <a
+                  href={profileData.github}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="p-2 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] hover:border-emerald-500 text-[var(--app-text)] transition-all"
+                  aria-label="GitHub"
+                  title="GitHub"
                 >
-                  <VStack gap={1} hAlign="center">
-                    <span className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--app-text)] font-mono">
-                      {stat.value}
-                    </span>
-                    <span className="text-xs font-medium text-[var(--app-text-subtle)] uppercase tracking-wider">
-                      {stat.label}
-                    </span>
-                  </VStack>
-                </Card>
-              ))}
-            </Grid>
+                  <GithubIcon className="w-4 h-4" />
+                </a>
+                <a
+                  href={profileData.scholar}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="p-2 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] hover:border-blue-500 text-blue-600 dark:text-blue-400 transition-all"
+                  aria-label="Google Scholar"
+                  title="Google Scholar"
+                >
+                  <ScholarIcon className="w-4 h-4" />
+                </a>
+                <a
+                  href={profileData.linkedin}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="p-2 rounded-lg border border-[var(--app-border)] bg-[var(--app-surface)] hover:border-blue-600 text-blue-700 dark:text-blue-400 transition-all"
+                  aria-label="LinkedIn"
+                  title="LinkedIn"
+                >
+                  <LinkedinIcon className="w-4 h-4" />
+                </a>
+              </HStack>
+            </VStack>
           </div>
 
-        </VStack>
+          {/* Right Column: Interactive 3D Molecular Simulation */}
+          <div className="lg:col-span-7 animate-fade-up">
+            <MolecularCanvas height={400} />
+          </div>
+
+        </div>
+
+        {/* Compact Metrics Strip */}
+        <div className="mt-10">
+          <Grid columns={{ minWidth: 160, max: 4 }} gap={3}>
+            {profileData.stats.map((stat, i) => (
+              <div
+                key={i}
+                className="px-4 py-3.5 rounded-xl border border-[var(--app-border)] bg-[var(--app-card-bg)] flex items-center justify-between hover:border-emerald-500 transition-colors"
+              >
+                <span className="text-xs font-medium text-[var(--app-text-subtle)] uppercase tracking-wider">
+                  {stat.label}
+                </span>
+                <span className="text-xl font-bold text-[var(--app-text)] font-mono">
+                  {stat.value}
+                </span>
+              </div>
+            ))}
+          </Grid>
+        </div>
       </div>
     </Section>
   );
