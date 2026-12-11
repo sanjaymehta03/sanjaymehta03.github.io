@@ -1,13 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Badge } from '@astryxdesign/core/Badge';
+import molData from '../data/moleculeGeometry.json';
 
 const STAGES = [
   {
     id: 'target',
     range: [0, 0.25],
-    step: '01 / TARGET',
-    title: 'Receptor Pocket Identification',
-    subtitle: 'Mycobacterium tuberculosis AftA & A. baumannii LpxC catalytic cavities',
+    step: '01 / RECEPTOR',
+    title: 'AftC Catalytic Architecture',
+    subtitle: 'Full-length AlphaFold2 structure of M. tuberculosis arabinosyltransferase AftC',
     metricLabel: 'Library Screened',
     metricTarget: 2539,
     metricSuffix: ' ligands',
@@ -16,10 +17,10 @@ const STAGES = [
     id: 'docking',
     range: [0.25, 0.55],
     step: '02 / DOCKING',
-    title: 'SE(3) Ligand Capture',
-    subtitle: 'AutoDock Vina + Gnina 3D CNN pose generation into the active site',
+    title: 'NPA029164 Pocket Capture',
+    subtitle: 'Fusaketide A approaches and locks into the hydrophobic catalytic cavity',
     metricLabel: 'Vina Affinity',
-    metricTarget: -9.4,
+    metricTarget: -8.9,
     metricSuffix: ' kcal/mol',
     decimals: 1,
   },
@@ -27,8 +28,8 @@ const STAGES = [
     id: 'md',
     range: [0.55, 0.82],
     step: '03 / GROMACS MD',
-    title: 'Explicit-Solvent Trajectory',
-    subtitle: '30 ns all-atom molecular dynamics at 310 K confirming pocket stability',
+    title: '310 K Explicit-Solvent Ensemble',
+    subtitle: '30 ns production dynamics confirming sub-angstrom ligand pose stability',
     metricLabel: 'Trajectory',
     metricTarget: 30.0,
     metricSuffix: ' ns',
@@ -38,8 +39,8 @@ const STAGES = [
     id: 'fep',
     range: [0.82, 1.01],
     step: '04 / MM-GBSA',
-    title: 'Free Energy & ADMET Lock',
-    subtitle: 'Catalytic ASP64/PHE264 H-bond network & pharmacokinetic validation',
+    title: 'ASP64 & PHE264 H-Bond Lock',
+    subtitle: 'Persistent polar & aromatic contacts driving -28.4 kcal/mol binding free energy',
     metricLabel: 'ΔG Binding',
     metricTarget: -28.4,
     metricSuffix: ' kcal/mol',
@@ -47,8 +48,31 @@ const STAGES = [
   },
 ];
 
+const CPK_COLORS = {
+  C: { light: '#6ee7b7', mid: '#10b981', dark: '#064e3b' },
+  O: { light: '#fca5a5', mid: '#ef4444', dark: '#7f1d1d' },
+  N: { light: '#93c5fd', mid: '#3b82f6', dark: '#1e3a8a' },
+  S: { light: '#fde047', mid: '#eab308', dark: '#713f12' },
+};
+
 function clamp(val, min = 0, max = 1) {
   return Math.max(min, Math.min(max, val));
+}
+
+function drawSphere(ctx, x, y, r, palette, alpha = 1) {
+  if (r <= 0.5) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const grad = ctx.createRadialGradient(x - r * 0.32, y - r * 0.32, r * 0.08, x, y, r);
+  grad.addColorStop(0, '#ffffff');
+  grad.addColorStop(0.28, palette.light);
+  grad.addColorStop(0.75, palette.mid);
+  grad.addColorStop(1, palette.dark);
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.restore();
 }
 
 export default function ScrollStoryStage() {
@@ -57,10 +81,8 @@ export default function ScrollStoryStage() {
   const progressRef = useRef(0);
   const [uiState, setUiState] = useState({ progress: 0, stageIdx: 0 });
 
-  // Scroll listener -> updates progressRef continuously + throttled React UI state
   useEffect(() => {
     let ticking = false;
-
     const updateScroll = () => {
       const el = containerRef.current;
       if (!el) return;
@@ -74,7 +96,6 @@ export default function ScrollStoryStage() {
       for (let i = 0; i < STAGES.length; i++) {
         if (p >= STAGES[i].range[0]) stageIdx = i;
       }
-
       setUiState({ progress: p, stageIdx });
       ticking = false;
     };
@@ -95,7 +116,6 @@ export default function ScrollStoryStage() {
     };
   }, []);
 
-  // Live Canvas driven directly by progressRef.current (scroll-scrubbed 60fps)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -111,29 +131,14 @@ export default function ScrollStoryStage() {
     resize();
     window.addEventListener('resize', resize);
 
-    // Receptor pocket ring atoms (fixed 3D coordinates rotated by scroll)
-    const POCKET_ATOMS = 28;
-    const pocket = Array.from({ length: POCKET_ATOMS }, (_, i) => {
-      const a = (i / POCKET_ATOMS) * Math.PI * 2;
-      const r = 95 + (i % 3) * 26;
-      return {
-        x: Math.cos(a) * r,
-        y: Math.sin(a) * r * 0.72,
-        z: Math.sin(a * 2) * 45,
-        r: i % 4 === 0 ? 6.5 : 4,
-      };
-    });
-
-    // Ligand atoms that travel from outside into the pocket as scroll goes 0 -> 0.6
-    const LIGAND_ATOMS = 9;
-    const ligand = Array.from({ length: LIGAND_ATOMS }, (_, i) => {
-      const a = (i / LIGAND_ATOMS) * Math.PI * 2;
-      return {
-        ox: Math.cos(a) * 26,
-        oy: Math.sin(a) * 26,
-        oz: (i % 2 === 0 ? 1 : -1) * 14,
-      };
-    });
+    const project = (x, y, z, rotY, rotX, cx, cy, fov, zoom) => {
+      const x1 = x * Math.cos(rotY) - z * Math.sin(rotY);
+      const z1 = x * Math.sin(rotY) + z * Math.cos(rotY);
+      const y2 = y * Math.cos(rotX) - z1 * Math.sin(rotX);
+      const z2 = y * Math.sin(rotX) + z1 * Math.cos(rotX);
+      const scale = (fov / (fov + z2 + 120)) * zoom;
+      return { sx: cx + x1 * scale, sy: cy + y2 * scale, z: z2, scale };
+    };
 
     const render = () => {
       const w = canvas.offsetWidth;
@@ -143,153 +148,124 @@ export default function ScrollStoryStage() {
 
       ctx.clearRect(0, 0, w, h);
 
-      // Ambient glow intensity scales with binding progress
-      const glow = ctx.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, Math.max(w, h) * 0.55);
-      const emeraldAlpha = 0.08 + p * 0.14;
-      glow.addColorStop(0, `rgba(16, 185, 129, ${emeraldAlpha})`);
-      glow.addColorStop(0.55, isDark ? 'rgba(59, 130, 246, 0.06)' : 'rgba(59, 130, 246, 0.04)');
-      glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.fillStyle = glow;
+      const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.5, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.6);
+      bgGrad.addColorStop(0, `rgba(16, 185, 129, ${0.07 + p * 0.12})`);
+      bgGrad.addColorStop(0.6, isDark ? 'rgba(30, 58, 138, 0.08)' : 'rgba(59, 130, 246, 0.04)');
+      bgGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
 
       const cx = w * 0.5;
       const cy = h * 0.5;
-      const fov = 440;
+      const fov = 340;
+      const rotY = 0.2 + p * Math.PI * 1.6;
+      const rotX = 0.25 + Math.sin(p * Math.PI) * 0.35;
+      // Camera zooms smoothly from full protein (4.8) into active site (13.5)
+      const zoom = 4.8 + clamp(p / 0.65, 0, 1) * 8.5;
 
-      // Scroll-scrubbed rotation & zoom
-      const rotY = p * Math.PI * 2.2;
-      const rotX = Math.sin(p * Math.PI) * 0.45;
-      const zoom = 0.88 + Math.sin(p * Math.PI) * 0.24;
+      const drawList = [];
 
-      // Project pocket atoms
-      const projPocket = pocket.map((atom) => {
-        // Subtle breathing/MD fluctuation when p > 0.55
-        const mdAmp = p > 0.5 ? (p - 0.5) * 16 : 0;
-        const ax = atom.x + Math.sin(p * 25 + atom.z) * mdAmp;
-        const ay = atom.y + Math.cos(p * 25 + atom.x) * mdAmp;
-        const az = atom.z;
-
-        // Rotate Y then X
-        const x1 = ax * Math.cos(rotY) - az * Math.sin(rotY);
-        const z1 = ax * Math.sin(rotY) + az * Math.cos(rotY);
-        const y2 = ay * Math.cos(rotX) - z1 * Math.sin(rotX);
-        const z2 = ay * Math.sin(rotX) + z1 * Math.cos(rotX);
-
-        const scale = (fov / (fov + z2 + 160)) * zoom;
-        return {
-          sx: cx + x1 * scale,
-          sy: cy + y2 * scale,
-          z: z2,
-          r: atom.r * scale,
-        };
+      // 1. Protein Ribbon
+      const bb = molData.backbone;
+      const mdAmp = p > 0.55 ? (p - 0.55) * 0.45 : 0;
+      const projBB = bb.map((pt, idx) => {
+        const vib = Math.sin(p * 30 + idx * 0.6) * mdAmp;
+        return project(pt[0] + vib, pt[1] + vib, pt[2], rotY, rotX, cx, cy, fov, zoom);
       });
 
-      // Draw pocket mesh bonds
-      for (let i = 0; i < projPocket.length; i++) {
-        const next = projPocket[(i + 1) % projPocket.length];
-        const curr = projPocket[i];
-        ctx.beginPath();
-        ctx.moveTo(curr.sx, curr.sy);
-        ctx.lineTo(next.sx, next.sy);
-        ctx.strokeStyle = isDark ? 'rgba(96, 165, 250, 0.32)' : 'rgba(37, 99, 235, 0.26)';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        // Cross-links
-        const across = projPocket[(i + 7) % projPocket.length];
-        ctx.beginPath();
-        ctx.moveTo(curr.sx, curr.sy);
-        ctx.lineTo(across.sx, across.sy);
-        ctx.strokeStyle = isDark ? 'rgba(148, 163, 184, 0.14)' : 'rgba(100, 116, 139, 0.14)';
-        ctx.lineWidth = 1;
-        ctx.stroke();
+      for (let i = 0; i < projBB.length - 1; i++) {
+        const a = projBB[i];
+        const b = projBB[i + 1];
+        const zAvg = (a.z + b.z) * 0.5;
+        const hue = 155 + (i / projBB.length) * 85;
+        const alpha = Math.max(0.14, Math.min(0.85, (1 - p * 0.45) * (1 - (zAvg + 35) / 115)));
+        drawList.push({
+          z: zAvg,
+          draw: () => {
+            ctx.beginPath();
+            ctx.moveTo(a.sx, a.sy);
+            ctx.lineTo(b.sx, b.sy);
+            ctx.lineCap = 'round';
+            ctx.lineWidth = Math.max(2, 4.2 * a.scale);
+            ctx.strokeStyle = `hsla(${hue}, 70%, ${isDark ? 48 : 42}%, ${alpha})`;
+            ctx.stroke();
+          },
+        });
       }
 
-      // Draw pocket nodes
-      for (const pt of projPocket) {
-        ctx.beginPath();
-        ctx.arc(pt.sx, pt.sy, Math.max(2, pt.r), 0, Math.PI * 2);
-        ctx.fillStyle = isDark ? '#60a5fa' : '#2563eb';
-        ctx.fill();
-      }
+      // 2. Pocket sidechain spheres fade in as camera zooms
+      const pocketAlpha = clamp((p - 0.15) / 0.35, 0.15, 0.85);
+      const pocketPalette = {
+        C: { light: '#cbd5e1', mid: '#64748b', dark: '#1e293b' },
+        O: CPK_COLORS.O,
+        N: CPK_COLORS.N,
+        S: CPK_COLORS.S,
+      };
+      molData.pocket.forEach((pt, idx) => {
+        const vib = Math.sin(p * 35 + idx) * mdAmp * 0.5;
+        const proj = project(pt[0] + vib, pt[1], pt[2] + vib, rotY, rotX, cx, cy, fov, zoom);
+        drawList.push({
+          z: proj.z,
+          draw: () => drawSphere(ctx, proj.sx, proj.sy, 0.52 * proj.scale, pocketPalette[pt[3]] || pocketPalette.C, pocketAlpha),
+        });
+      });
 
-      // Ligand approach trajectory: starts far top-right at p=0, docks at center by p=0.55
+      // 3. Ligand (NPA029164) glides from unbound offset into pocket [0,0,0] over p = 0 -> 0.55
       const dockT = clamp(p / 0.55, 0, 1);
-      // Ease out cubic
       const eased = 1 - Math.pow(1 - dockT, 3);
-      const ligCenterX = (1 - eased) * (w * 0.32);
-      const ligCenterY = (1 - eased) * (-h * 0.28);
-      const ligRot = p * Math.PI * 4;
+      const offsetX = (1 - eased) * 18;
+      const offsetY = (1 - eased) * -14;
+      const offsetZ = (1 - eased) * 12;
 
-      const projLigand = ligand.map((atom) => {
-        const lx = atom.ox * Math.cos(ligRot) - atom.oz * Math.sin(ligRot) + ligCenterX;
-        const ly = atom.oy + ligCenterY;
-        const lz = atom.ox * Math.sin(ligRot) + atom.oz * Math.cos(ligRot);
-        const scale = (fov / (fov + lz + 140)) * zoom;
+      const projLig = molData.ligand.map((pt, idx) => {
+        const vib = Math.sin(p * 40 + idx) * mdAmp * 0.4;
         return {
-          sx: cx + lx * scale,
-          sy: cy + ly * scale,
-          r: 5.5 * scale,
+          ...project(pt[0] + offsetX + vib, pt[1] + offsetY + vib, pt[2] + offsetZ, rotY, rotX, cx, cy, fov, zoom),
+          el: pt[3],
         };
       });
 
-      // H-bonds forming between docked ligand and pocket when p > 0.45
-      if (p > 0.45) {
-        const bondAlpha = clamp((p - 0.45) / 0.2, 0, 0.85);
+      // Ligand shaded covalent bonds
+      molData.ligBonds.forEach(([i, j]) => {
+        const a = projLig[i];
+        const b = projLig[j];
+        if (!a || !b) return;
+        drawList.push({
+          z: (a.z + b.z) * 0.5 + 0.1,
+          draw: () => {
+            ctx.beginPath();
+            ctx.moveTo(a.sx, a.sy);
+            ctx.lineTo(b.sx, b.sy);
+            ctx.lineCap = 'round';
+            ctx.lineWidth = Math.max(2, 0.55 * a.scale);
+            ctx.strokeStyle = isDark ? '#34d399' : '#059669';
+            ctx.stroke();
+          },
+        });
+      });
+
+      // Ligand 3D CPK spheres
+      projLig.forEach((atom) => {
+        drawList.push({
+          z: atom.z - 0.1,
+          draw: () => drawSphere(ctx, atom.sx, atom.sy, 0.85 * atom.scale, CPK_COLORS[atom.el] || CPK_COLORS.C, 1),
+        });
+      });
+
+      drawList.sort((a, b) => b.z - a.z);
+      for (const item of drawList) item.draw();
+
+      // 4. H-bond lock indicators when p > 0.72
+      if (p > 0.72) {
+        const hbAlpha = clamp((p - 0.72) / 0.2, 0, 0.9);
         ctx.save();
-        ctx.setLineDash([4, 4]);
-        ctx.lineDashOffset = -p * 120;
-        for (let i = 0; i < 4; i++) {
-          const lNode = projLigand[i * 2];
-          const pNode = projPocket[i * 7];
-          ctx.beginPath();
-          ctx.moveTo(lNode.sx, lNode.sy);
-          ctx.lineTo(pNode.sx, pNode.sy);
-          ctx.strokeStyle = `rgba(16, 185, 129, ${bondAlpha})`;
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        }
+        ctx.globalAlpha = hbAlpha;
+        ctx.fillStyle = isDark ? '#6ee7b7' : '#047857';
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.fillText('PHE264 • 90.9% H-bond', 16, h - 42);
+        ctx.fillText('TYR334 • 86.2% H-bond', 16, h - 24);
         ctx.restore();
       }
-
-      // Ligand covalent scaffold
-      for (let i = 0; i < projLigand.length; i++) {
-        const a = projLigand[i];
-        const b = projLigand[(i + 1) % projLigand.length];
-        ctx.beginPath();
-        ctx.moveTo(a.sx, a.sy);
-        ctx.lineTo(b.sx, b.sy);
-        ctx.strokeStyle = '#10b981';
-        ctx.lineWidth = 2.2;
-        ctx.stroke();
-      }
-
-      for (const pt of projLigand) {
-        ctx.beginPath();
-        ctx.arc(pt.sx, pt.sy, Math.max(2.5, pt.r), 0, Math.PI * 2);
-        ctx.fillStyle = '#10b981';
-        ctx.shadowColor = 'rgba(16, 185, 129, 0.75)';
-        ctx.shadowBlur = 12;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-      }
-
-      // Scroll-scrubbed RMSD waveform along the bottom of the canvas
-      const waveY = h - 38;
-      const waveWidth = Math.min(w - 48, 420);
-      const startX = (w - waveWidth) / 2;
-      const activePts = Math.floor(p * 60);
-
-      ctx.beginPath();
-      for (let i = 0; i <= activePts; i++) {
-        const x = startX + (i / 60) * waveWidth;
-        const y = waveY + Math.sin(i * 0.45) * 8 * (i > 25 ? 0.45 : 1);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.strokeStyle = '#10b981';
-      ctx.lineWidth = 2;
-      ctx.stroke();
 
       animId = requestAnimationFrame(render);
     };
@@ -317,10 +293,10 @@ export default function ScrollStoryStage() {
       <div className="sticky top-16 h-[calc(100vh-4rem)] flex items-center overflow-hidden">
         <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
 
-          {/* Left: Scroll-Synchronized Telemetry & Stage Narrative */}
+          {/* Left: Stage Telemetry */}
           <div className="lg:col-span-5 space-y-5">
             <div className="flex items-center gap-2">
-              <Badge label="Scroll-Driven Simulation" variant="success" size="sm" />
+              <Badge label="Scroll-Driven 3D PDB" variant="success" size="sm" />
               <span className="text-xs font-mono text-[var(--app-text-subtle)]">
                 {Math.round(uiState.progress * 100)}%
               </span>
@@ -330,7 +306,7 @@ export default function ScrollStoryStage() {
               <div className="text-xs font-mono font-bold tracking-widest text-emerald-600 dark:text-emerald-400">
                 {currentStage.step}
               </div>
-              <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-[var(--app-text)] transition-all">
+              <h2 className="text-2xl sm:text-4xl font-bold tracking-tight text-[var(--app-text)]">
                 {currentStage.title}
               </h2>
               <p className="text-sm sm:text-base text-[var(--app-text-muted)] leading-relaxed">
@@ -338,7 +314,6 @@ export default function ScrollStoryStage() {
               </p>
             </div>
 
-            {/* Live Scrubbed Metric Card */}
             <div className="p-4 rounded-2xl border border-[var(--app-border)] bg-[var(--app-card-bg)] flex items-center justify-between shadow-sm">
               <span className="text-xs font-semibold uppercase tracking-wider text-[var(--app-text-subtle)]">
                 {currentStage.metricLabel}
@@ -351,7 +326,6 @@ export default function ScrollStoryStage() {
               </span>
             </div>
 
-            {/* Stage Progress Pills */}
             <div className="grid grid-cols-4 gap-2 pt-1">
               {STAGES.map((s, idx) => (
                 <div key={s.id} className="space-y-1">
@@ -382,12 +356,12 @@ export default function ScrollStoryStage() {
             </div>
           </div>
 
-          {/* Right: Live Scroll-Scrubbed 3D Docking & MD Canvas */}
+          {/* Right: Live 3D Shaded Protein-Ligand Simulation */}
           <div className="lg:col-span-7">
-            <div className="relative h-[360px] sm:h-[440px] w-full rounded-2xl border border-[var(--app-border)] bg-[var(--app-card-bg)] shadow-xl overflow-hidden">
+            <div className="relative h-[370px] sm:h-[450px] w-full rounded-2xl border border-[var(--app-border)] bg-[var(--app-card-bg)] shadow-xl overflow-hidden">
               <canvas ref={canvasRef} className="w-full h-full block" />
-              <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[var(--app-surface)]/80 backdrop-blur-md border border-[var(--app-border)] text-[10px] font-mono text-[var(--app-text-muted)]">
-                KEEP SCROLLING TO ANIMATE ↓
+              <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-[var(--app-surface)]/85 backdrop-blur-md border border-[var(--app-border)] text-[10px] font-mono text-[var(--app-text-muted)]">
+                SCROLL TO DOCK &amp; SIMULATE ↓
               </div>
             </div>
           </div>

@@ -1,22 +1,54 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Play, Pause, Sparkles } from 'lucide-react';
+import { Play, Pause, RotateCcw } from 'lucide-react';
+import molData from '../data/moleculeGeometry.json';
 
 const MODES = [
-  { id: 'md', label: 'MD Trajectory' },
-  { id: 'docking', label: 'Ligand Docking' },
-  { id: 'helix', label: 'DNA Helix' },
+  { id: 'complex', label: 'Ribbon + Ligand' },
+  { id: 'pocket', label: 'Active Site' },
+  { id: 'vdw', label: 'Space-Fill' },
 ];
 
-export default function MolecularCanvas({ height = 420 }) {
+const CPK_COLORS = {
+  C: { light: '#10b981', mid: '#059669', dark: '#064e3b' },
+  O: { light: '#fca5a5', mid: '#ef4444', dark: '#7f1d1d' },
+  N: { light: '#93c5fd', mid: '#3b82f6', dark: '#1e3a8a' },
+  S: { light: '#fde047', mid: '#eab308', dark: '#713f12' },
+};
+
+function drawSphere(ctx, x, y, r, palette, alpha = 1) {
+  if (r <= 0.5) return;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  const grad = ctx.createRadialGradient(
+    x - r * 0.32,
+    y - r * 0.32,
+    r * 0.08,
+    x,
+    y,
+    r
+  );
+  grad.addColorStop(0, '#ffffff');
+  grad.addColorStop(0.28, palette.light);
+  grad.addColorStop(0.75, palette.mid);
+  grad.addColorStop(1, palette.dark);
+
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.restore();
+}
+
+export default function MolecularCanvas({ height = 430 }) {
   const canvasRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(true);
-  const [simMode, setSimMode] = useState('md');
-  const mouseRef = useRef({ x: -9999, y: -9999, active: false });
+  const [viewMode, setViewMode] = useState('complex');
+  const dragRef = useRef({ dragging: false, lastX: 0, lastY: 0, rotY: 0.4, rotX: 0.25 });
   const scrollOffsetRef = useRef(0);
 
   useEffect(() => {
     const onScroll = () => {
-      scrollOffsetRef.current = window.scrollY * 0.0035;
+      scrollOffsetRef.current = window.scrollY * 0.0025;
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -27,222 +59,221 @@ export default function MolecularCanvas({ height = 420 }) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     let animId;
-    let width = (canvas.width = canvas.offsetWidth * window.devicePixelRatio);
-    let ch = (canvas.height = canvas.offsetHeight * window.devicePixelRatio);
-    ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
 
-    const logicalW = () => canvas.offsetWidth;
-    const logicalH = () => canvas.offsetHeight;
-
-    const handleResize = () => {
+    const resize = () => {
       if (!canvas) return;
-      width = canvas.width = canvas.offsetWidth * window.devicePixelRatio;
-      ch = canvas.height = canvas.offsetHeight * window.devicePixelRatio;
+      canvas.width = canvas.offsetWidth * window.devicePixelRatio;
+      canvas.height = canvas.offsetHeight * window.devicePixelRatio;
       ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
     };
-    window.addEventListener('resize', handleResize);
-
-    // Create 3D atoms/nodes
-    const COUNT = 54;
-    const nodes = Array.from({ length: COUNT }, (_, i) => {
-      const angle = (i / COUNT) * Math.PI * 4;
-      const radius = 90 + (i % 5) * 28;
-      return {
-        x: Math.cos(angle) * radius,
-        y: (i - COUNT / 2) * 5.5,
-        z: Math.sin(angle) * radius,
-        vx: (Math.random() - 0.5) * 0.45,
-        vy: (Math.random() - 0.5) * 0.45,
-        vz: (Math.random() - 0.5) * 0.45,
-        r: i % 7 === 0 ? 7 : i % 3 === 0 ? 4.5 : 3,
-        type: i % 7 === 0 ? 'ligand' : i % 3 === 0 ? 'carbon' : 'atom',
-        phase: Math.random() * Math.PI * 2,
-      };
-    });
+    resize();
+    window.addEventListener('resize', resize);
 
     let t = 0;
 
+    const project = (x, y, z, rotY, rotX, cx, cy, fov, zoom) => {
+      const x1 = x * Math.cos(rotY) - z * Math.sin(rotY);
+      const z1 = x * Math.sin(rotY) + z * Math.cos(rotY);
+      const y2 = y * Math.cos(rotX) - z1 * Math.sin(rotX);
+      const z2 = y * Math.sin(rotX) + z1 * Math.cos(rotX);
+      const scale = (fov / (fov + z2 + 120)) * zoom;
+      return { sx: cx + x1 * scale, sy: cy + y2 * scale, z: z2, scale };
+    };
+
     const render = () => {
-      const w = logicalW();
-      const h = logicalH();
+      const w = canvas.offsetWidth;
+      const h = canvas.offsetHeight;
       const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
 
       ctx.clearRect(0, 0, w, h);
 
-      // Subtle radial glow backdrop
-      const grad = ctx.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, Math.max(w, h) * 0.6);
+      // Subtle studio vignette
+      const bgGrad = ctx.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.65);
       if (isDark) {
-        grad.addColorStop(0, 'rgba(16, 185, 129, 0.14)');
-        grad.addColorStop(0.5, 'rgba(59, 130, 246, 0.06)');
-        grad.addColorStop(1, 'rgba(12, 13, 14, 0)');
+        bgGrad.addColorStop(0, 'rgba(16, 185, 129, 0.12)');
+        bgGrad.addColorStop(0.55, 'rgba(30, 58, 138, 0.08)');
+        bgGrad.addColorStop(1, 'rgba(12, 13, 14, 0)');
       } else {
-        grad.addColorStop(0, 'rgba(16, 185, 129, 0.12)');
-        grad.addColorStop(0.5, 'rgba(59, 130, 246, 0.05)');
-        grad.addColorStop(1, 'rgba(250, 250, 249, 0)');
+        bgGrad.addColorStop(0, 'rgba(16, 185, 129, 0.09)');
+        bgGrad.addColorStop(0.55, 'rgba(59, 130, 246, 0.05)');
+        bgGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
       }
-      ctx.fillStyle = grad;
+      ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
 
-      if (isPlaying) {
-        t += 0.016;
+      if (isPlaying && !dragRef.current.dragging) {
+        t += 0.014;
       }
-      const activeTime = t + scrollOffsetRef.current;
 
-      const cx = w / 2;
-      const cy = h / 2;
-      const fov = 420;
+      const rotY = dragRef.current.rotY + t * 0.35 + scrollOffsetRef.current;
+      const rotX = dragRef.current.rotX + Math.sin(t * 0.25) * 0.08;
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      const fov = 340;
+      const zoom = viewMode === 'pocket' ? 14.5 : viewMode === 'vdw' ? 12.0 : 5.4;
 
-      // Update positions based on simulation mode
-      const projected = nodes.map((n, idx) => {
-        let px, py, pz;
+      // 1. Collect renderable primitives for z-sorting
+      const drawList = [];
 
-        if (simMode === 'helix') {
-          const strand = idx % 2 === 0 ? 1 : -1;
-          const step = Math.floor(idx / 2) / (COUNT / 2);
-          const theta = step * Math.PI * 4 + activeTime * 1.1;
-          const spread = Math.min(w * 0.34, 240);
-          px = (step - 0.5) * spread * 2;
-          py = Math.sin(theta) * 68 * strand;
-          pz = Math.cos(theta) * 68 * strand;
-        } else if (simMode === 'docking') {
-          const isLigand = idx < 12;
-          const orbit = activeTime * (isLigand ? 1.3 : 0.35);
-          const baseAngle = (idx / COUNT) * Math.PI * 2 + orbit;
-          const dist = isLigand ? 38 + Math.sin(activeTime * 2 + idx) * 12 : 120 + (idx % 4) * 22;
-          px = Math.cos(baseAngle) * dist;
-          py = Math.sin(baseAngle * 1.3 + n.phase) * (isLigand ? 34 : 85);
-          pz = Math.sin(baseAngle) * dist;
-        } else {
-          // MD Trajectory: organic thermal fluctuation + gentle rotation + scroll scrub
-          const rot = activeTime * 0.45;
-          const ox = n.x + Math.sin(activeTime * 1.6 + n.phase) * 14;
-          const oy = n.y + Math.cos(activeTime * 1.4 + n.phase) * 14;
-          const oz = n.z + Math.sin(activeTime * 1.2 + n.phase * 1.5) * 14;
-          px = ox * Math.cos(rot) - oz * Math.sin(rot);
-          py = oy;
-          pz = ox * Math.sin(rot) + oz * Math.cos(rot);
+      // Protein C-alpha Ribbon (shown in 'complex' and softly in 'pocket')
+      if (viewMode !== 'vdw') {
+        const bb = molData.backbone;
+        const projBB = bb.map((pt, idx) => {
+          const vib = isPlaying ? Math.sin(t * 2.2 + idx * 0.4) * 0.14 : 0;
+          return project(pt[0] + vib, pt[1] + vib, pt[2], rotY, rotX, cx, cy, fov, zoom);
+        });
+
+        for (let i = 0; i < projBB.length - 1; i++) {
+          const a = projBB[i];
+          const b = projBB[i + 1];
+          const zAvg = (a.z + b.z) * 0.5;
+          const hue = 155 + (i / projBB.length) * 85; // Emerald -> Cyan -> Blue spectrum
+          const depthAlpha = viewMode === 'pocket' ? 0.22 : Math.max(0.18, Math.min(0.92, 1 - (zAvg + 35) / 110));
+          drawList.push({
+            z: zAvg,
+            draw: () => {
+              // Outer ribbon shadow/body
+              ctx.beginPath();
+              ctx.moveTo(a.sx, a.sy);
+              ctx.lineTo(b.sx, b.sy);
+              ctx.lineCap = 'round';
+              ctx.lineWidth = Math.max(2.5, 4.6 * a.scale);
+              ctx.strokeStyle = `hsla(${hue}, 72%, ${isDark ? 48 : 42}%, ${depthAlpha})`;
+              ctx.stroke();
+
+              // Specular ribbon ridge
+              ctx.beginPath();
+              ctx.moveTo(a.sx, a.sy);
+              ctx.lineTo(b.sx, b.sy);
+              ctx.lineWidth = Math.max(1, 1.5 * a.scale);
+              ctx.strokeStyle = `hsla(${hue}, 85%, 78%, ${depthAlpha * 0.55})`;
+              ctx.stroke();
+            },
+          });
         }
+      }
 
-        const scale = fov / (fov + pz + 160);
-        let sx = cx + px * scale;
-        let sy = cy + py * scale;
-
-        // Interactive mouse repulsion
-        if (mouseRef.current.active) {
-          const dx = sx - mouseRef.current.x;
-          const dy = sy - mouseRef.current.y;
-          const d = Math.hypot(dx, dy);
-          if (d < 110 && d > 0.1) {
-            const force = (110 - d) / 110;
-            sx += (dx / d) * force * 24;
-            sy += (dy / d) * force * 24;
-          }
-        }
-
-        return { sx, sy, pz, scale, node: n, idx };
+      // Active-Site Pocket Atoms
+      const pocketAlpha = viewMode === 'complex' ? 0.45 : 0.92;
+      const pocketPalette = {
+        C: { light: '#cbd5e1', mid: '#64748b', dark: '#1e293b' },
+        O: CPK_COLORS.O,
+        N: CPK_COLORS.N,
+        S: CPK_COLORS.S,
+      };
+      molData.pocket.forEach((pt, idx) => {
+        const vib = isPlaying ? Math.sin(t * 3 + idx) * 0.08 : 0;
+        const p = project(pt[0] + vib, pt[1], pt[2] + vib, rotY, rotX, cx, cy, fov, zoom);
+        const baseR = viewMode === 'vdw' ? 1.45 : 0.55;
+        drawList.push({
+          z: p.z,
+          draw: () => drawSphere(ctx, p.sx, p.sy, baseR * p.scale, pocketPalette[pt[3]] || pocketPalette.C, pocketAlpha),
+        });
       });
 
-      // Sort back-to-front for proper 3D depth
-      const sorted = [...projected].sort((a, b) => b.pz - a.pz);
+      // Ligand Atoms & Shaded Bonds (NPA029164)
+      const projLig = molData.ligand.map((pt, idx) => {
+        const vib = isPlaying ? Math.sin(t * 3.5 + idx * 0.7) * 0.06 : 0;
+        return {
+          ...project(pt[0] + vib, pt[1] + vib, pt[2], rotY, rotX, cx, cy, fov, zoom),
+          el: pt[3],
+        };
+      });
 
-      // Draw covalent / non-covalent bonds
-      for (let i = 0; i < projected.length; i++) {
-        for (let j = i + 1; j < projected.length; j++) {
-          const a = projected[i];
-          const b = projected[j];
-          const dist = Math.hypot(a.sx - b.sx, a.sy - b.sy);
-          const maxDist = simMode === 'helix' ? 95 : 88;
-          if (dist < maxDist) {
-            const alpha = (1 - dist / maxDist) * 0.45;
+      molData.ligBonds.forEach(([i, j]) => {
+        const a = projLig[i];
+        const b = projLig[j];
+        if (!a || !b) return;
+        const zAvg = (a.z + b.z) * 0.5;
+        drawList.push({
+          z: zAvg + 0.1,
+          draw: () => {
+            const grad = ctx.createLinearGradient(a.sx, a.sy, b.sx, b.sy);
+            grad.addColorStop(0, isDark ? '#34d399' : '#059669');
+            grad.addColorStop(1, isDark ? '#a7f3d0' : '#10b981');
             ctx.beginPath();
             ctx.moveTo(a.sx, a.sy);
             ctx.lineTo(b.sx, b.sy);
-            if (a.node.type === 'ligand' || b.node.type === 'ligand') {
-              ctx.strokeStyle = isDark
-                ? `rgba(52, 211, 153, ${alpha})`
-                : `rgba(5, 150, 105, ${alpha})`;
-              ctx.lineWidth = 1.5;
-            } else {
-              ctx.strokeStyle = isDark
-                ? `rgba(148, 163, 184, ${alpha * 0.7})`
-                : `rgba(100, 116, 139, ${alpha * 0.65})`;
-              ctx.lineWidth = 1;
-            }
+            ctx.lineCap = 'round';
+            ctx.lineWidth = Math.max(2, 0.55 * a.scale);
+            ctx.strokeStyle = grad;
             ctx.stroke();
-          }
-        }
-      }
+          },
+        });
+      });
 
-      // Draw atoms
-      for (const item of sorted) {
-        const { sx, sy, scale, node } = item;
-        const radius = Math.max(1.5, node.r * scale * 1.25);
+      projLig.forEach((atom) => {
+        const baseR = viewMode === 'vdw' ? 1.65 : 0.85;
+        drawList.push({
+          z: atom.z - 0.1,
+          draw: () => drawSphere(ctx, atom.sx, atom.sy, baseR * atom.scale, CPK_COLORS[atom.el] || CPK_COLORS.C, 1),
+        });
+      });
 
-        ctx.beginPath();
-        ctx.arc(sx, sy, radius, 0, Math.PI * 2);
-
-        if (node.type === 'ligand') {
-          ctx.fillStyle = isDark ? '#34d399' : '#059669';
-          ctx.shadowColor = isDark ? 'rgba(52, 211, 153, 0.8)' : 'rgba(5, 150, 105, 0.45)';
-          ctx.shadowBlur = 12;
-        } else if (node.type === 'carbon') {
-          ctx.fillStyle = isDark ? '#60a5fa' : '#2563eb';
-          ctx.shadowColor = isDark ? 'rgba(96, 165, 250, 0.5)' : 'rgba(37, 99, 235, 0.25)';
-          ctx.shadowBlur = 6;
-        } else {
-          ctx.fillStyle = isDark ? 'rgba(226, 232, 240, 0.75)' : 'rgba(71, 85, 105, 0.65)';
-          ctx.shadowBlur = 0;
-        }
-
-        ctx.fill();
-        ctx.shadowBlur = 0;
+      // Sort back-to-front (higher z = farther away)
+      drawList.sort((a, b) => b.z - a.z);
+      for (const item of drawList) {
+        item.draw();
       }
 
       animId = requestAnimationFrame(render);
     };
 
     render();
-
     return () => {
       cancelAnimationFrame(animId);
-      window.removeEventListener('resize', handleResize);
+      window.removeEventListener('resize', resize);
     };
-  }, [isPlaying, simMode]);
+  }, [isPlaying, viewMode]);
 
   return (
     <div
-      className="relative w-full overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-card-bg)] shadow-lg"
+      className="relative w-full overflow-hidden rounded-2xl border border-[var(--app-border)] bg-[var(--app-card-bg)] shadow-xl select-none"
       style={{ height }}
-      onMouseMove={(e) => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        mouseRef.current = {
-          x: e.clientX - rect.left,
-          y: e.clientY - rect.top,
-          active: true,
-        };
+      onPointerDown={(e) => {
+        dragRef.current.dragging = true;
+        dragRef.current.lastX = e.clientX;
+        dragRef.current.lastY = e.clientY;
       }}
-      onMouseLeave={() => {
-        mouseRef.current.active = false;
+      onPointerMove={(e) => {
+        if (!dragRef.current.dragging) return;
+        const dx = e.clientX - dragRef.current.lastX;
+        const dy = e.clientY - dragRef.current.lastY;
+        dragRef.current.rotY += dx * 0.008;
+        dragRef.current.rotX += dy * 0.008;
+        dragRef.current.lastX = e.clientX;
+        dragRef.current.lastY = e.clientY;
+      }}
+      onPointerUp={() => {
+        dragRef.current.dragging = false;
+      }}
+      onPointerLeave={() => {
+        dragRef.current.dragging = false;
       }}
     >
-      <canvas ref={canvasRef} className="w-full h-full block cursor-crosshair" />
+      <canvas ref={canvasRef} className="w-full h-full block cursor-grab active:cursor-grabbing" />
 
-      {/* Top-left simulation telemetry pill */}
-      <div className="absolute top-3 left-3 flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--app-surface)]/80 backdrop-blur-md border border-[var(--app-border)] text-xs font-mono text-[var(--app-text)]">
-        <span className={`w-2 h-2 rounded-full ${isPlaying ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
-        <span>{isPlaying ? 'LIVE 60 FPS SIMULATION' : 'PAUSED'}</span>
+      {/* Top Telemetry Overlay */}
+      <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[var(--app-surface)]/85 backdrop-blur-md border border-[var(--app-border)] text-xs font-mono text-[var(--app-text)] shadow-sm">
+          <span className={`w-2 h-2 rounded-full ${isPlaying ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+          <span>AftC_WT + NPA029164 • 310 K</span>
+        </div>
+        <div className="hidden sm:block px-2.5 py-1 rounded-full bg-[var(--app-surface)]/80 backdrop-blur-md border border-[var(--app-border)] text-[10px] font-mono text-[var(--app-text-muted)]">
+          DRAG TO ORBIT 3D
+        </div>
       </div>
 
-      {/* Bottom interactive simulation controls */}
+      {/* Bottom Interactive Controls */}
       <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-[var(--app-surface)]/85 backdrop-blur-md border border-[var(--app-border)]">
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--app-surface)]/90 backdrop-blur-md border border-[var(--app-border)] shadow-sm">
           {MODES.map((m) => (
             <button
               key={m.id}
               type="button"
-              onClick={() => setSimMode(m.id)}
+              onClick={() => setViewMode(m.id)}
               className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
-                simMode === m.id
+                viewMode === m.id
                   ? 'bg-emerald-600 text-white shadow-sm'
                   : 'text-[var(--app-text-muted)] hover:text-[var(--app-text)]'
               }`}
@@ -252,14 +283,28 @@ export default function MolecularCanvas({ height = 420 }) {
           ))}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setIsPlaying((p) => !p)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--app-surface)]/85 backdrop-blur-md border border-[var(--app-border)] text-xs font-medium text-[var(--app-text)] hover:border-emerald-500 transition-colors"
-        >
-          {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-          <span>{isPlaying ? 'Pause' : 'Play'}</span>
-        </button>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              dragRef.current.rotY = 0.4;
+              dragRef.current.rotX = 0.25;
+            }}
+            className="p-1.5 rounded-xl bg-[var(--app-surface)]/90 backdrop-blur-md border border-[var(--app-border)] text-[var(--app-text)] hover:border-emerald-500 transition-colors"
+            title="Reset 3D camera"
+            aria-label="Reset 3D camera"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => setIsPlaying((p) => !p)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--app-surface)]/90 backdrop-blur-md border border-[var(--app-border)] text-xs font-medium text-[var(--app-text)] hover:border-emerald-500 transition-colors"
+          >
+            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            <span>{isPlaying ? 'Pause' : 'Play'}</span>
+          </button>
+        </div>
       </div>
     </div>
   );
