@@ -13,6 +13,7 @@ export default function Navbar({ mode, toggleMode, onOpenResume }) {
   const navItems = [
     { id: 'hero', label: 'Home', href: '#hero' },
     { id: 'about', label: 'About', href: '#about' },
+    { id: 'research', label: 'Research', href: '#research' },
     { id: 'projects', label: 'Projects', href: '#projects' },
     { id: 'contact', label: 'Contact', href: '#contact' },
   ];

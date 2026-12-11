@@ -4,6 +4,7 @@ import { themes, defaultThemeSlug } from './astryx-themes';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import About from './components/About';
+import ResearchShowcase from './components/ResearchShowcase';
 import Projects from './components/Projects';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
@@ -58,6 +59,7 @@ export default function App() {
         <main className="flex flex-col">
           <Hero onOpenResume={() => setIsResumeOpen(true)} />
           <About />
+          <ResearchShowcase />
           <Projects />
           <Contact />
         </main>

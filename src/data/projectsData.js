@@ -1,42 +1,42 @@
 export const projectsData = [
   {
     id: "project-1",
-    title: "OpenMD-Screen",
-    description: "GPU-accelerated high-throughput molecular dynamics and virtual screening pipeline powered by OpenMM, AutoDock Vina, and automated Markov State Models.",
-    tags: ["Python", "OpenMM", "CUDA", "Drug Discovery", "PyMOL"],
+    title: "TB Study: AftA & AftC Inhibition",
+    description: "In-silico inhibition of Mycobacterium tuberculosis arabinosyltransferases (AftA/AftC) using GROMACS MD, MM-GBSA, and fungal natural products (NPA029164).",
+    tags: ["GROMACS", "MM-GBSA", "PyMOL"],
     github: "https://github.com/sanjaymehta03",
-    demo: null,
+    image: "./research/afta-structure.png",
     featured: true,
-    stars: "1.4k"
+    stars: "TB Research"
   },
   {
     id: "project-2",
-    title: "DiffEquivariant-Dock",
-    description: "SE(3)-equivariant score-based diffusion model predicting flexible protein-ligand co-complexes with torsion angle sampling.",
-    tags: ["PyTorch", "Geometric GNN", "Diffusion Models", "RDKit"],
+    title: "CRAB Dual-Target HTVS (LpxC/MurC)",
+    description: "Subtractive proteomics and high-throughput virtual screening of ZINC20, ChEMBL, and DrugBank libraries against Acinetobacter baumannii with Gnina CNN rescoring.",
+    tags: ["Gnina CNN", "AutoDock Vina", "ADMET"],
     github: "https://github.com/sanjaymehta03",
-    demo: null,
+    image: "./research/lpxc-docked.png",
     featured: true,
-    stars: "920"
+    stars: "AB Study"
   },
   {
     id: "project-3",
-    title: "CRISPR-OffTargetPredict",
-    description: "Deep learning convolutional-attention network predicting off-target cleavage probability for therapeutic Cas9/Cas12 guide RNAs.",
-    tags: ["Biotechnology", "Genomics", "PyTorch", "Bioinformatics"],
+    title: "Dual-Target Scoring & ADMET",
+    description: "Multi-receptor consensus rescoring pipeline combining physics-based docking with 3D convolutional neural networks and pharmacokinetic radar profiling.",
+    tags: ["Deep Learning", "RDKit", "Cheminformatics"],
     github: "https://github.com/sanjaymehta03",
-    demo: null,
+    image: "./research/cnn-vs-vina.png",
     featured: false,
-    stars: "530"
+    stars: "ML Rescore"
   },
   {
     id: "project-4",
-    title: "Kinase-FEP-Automator",
-    description: "End-to-end framework for alchemical relative binding free energy (RBFE) perturbation calculations in kinase inhibitor optimization.",
-    tags: ["Python", "FEP", "Molecular Dynamics", "Cheminformatics"],
+    title: "MRSA & AlphaGenome Pipelines",
+    description: "Automated SMILES-to-SDF conformer generation, PDB target mining, and genomic variant impact analysis for antimicrobial drug discovery.",
+    tags: ["Python", "Genomics", "Bioinformatics"],
     github: "https://github.com/sanjaymehta03",
-    demo: null,
+    image: "./research/murc-docked.png",
     featured: true,
-    stars: "760"
+    stars: "Pipeline"
   }
 ];

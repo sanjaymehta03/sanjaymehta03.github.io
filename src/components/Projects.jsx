@@ -74,7 +74,7 @@ export default function Projects() {
               >
                 <VStack gap={4}>
                   {/* Animated Graphic Preview */}
-                  <ProjectVisual projectId={project.id} />
+                  <ProjectVisual projectId={project.id} image={project.image} title={project.title} />
 
                   <div className="flex items-center justify-between gap-2">
                     <Heading level={4} weight="semibold">
