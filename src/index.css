@@ -36,6 +36,8 @@ html[data-theme="light"] {
   --color-text-primary: #111827;
   --color-text-secondary: #4b5563;
   --color-border: #e5e7eb;
+  --color-accent: #059669;
+  --color-on-accent: #ffffff;
 }
 
 html[data-theme="dark"],
@@ -62,6 +64,8 @@ html.dark {
   --color-text-primary: #f9fafb;
   --color-text-secondary: #9ca3af;
   --color-border: #282c34;
+  --color-accent: #10b981;
+  --color-on-accent: #ffffff;
 }
 
 /* Base Document Styling */

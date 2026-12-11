@@ -10,7 +10,6 @@ import Projects from './components/Projects';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
 import ResumeModal from './components/ResumeModal';
-import { Sun, Moon } from 'lucide-react';
 
 export default function App() {
   const [mode, setMode] = useState(() => {
@@ -96,29 +95,6 @@ export default function App() {
 
         {/* Footer */}
         <Footer mode={mode} toggleMode={toggleMode} />
-
-        {/* Floating Always-Visible Dark/Light Toggle (bottom-right) */}
-        <div className="fixed bottom-6 right-6 z-40">
-          <button
-            type="button"
-            onClick={toggleMode}
-            className="flex items-center gap-2 px-3.5 py-2.5 rounded-full shadow-lg border border-[var(--app-border)] bg-[var(--app-surface)] text-[var(--app-text)] hover:scale-105 active:scale-95 transition-all text-xs font-semibold backdrop-blur-md"
-            aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            title={`Current theme: ${mode}. Click to switch.`}
-          >
-            {mode === 'dark' ? (
-              <>
-                <Sun className="w-4 h-4 text-amber-400" />
-                <span>Light Mode</span>
-              </>
-            ) : (
-              <>
-                <Moon className="w-4 h-4 text-indigo-500" />
-                <span>Dark Mode</span>
-              </>
-            )}
-          </button>
-        </div>
 
         {/* Resume Modal */}
         <ResumeModal

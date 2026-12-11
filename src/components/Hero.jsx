@@ -25,7 +25,7 @@ export default function Hero({ onOpenResume }) {
               </HStack>
 
               <VStack gap={2}>
-                <Heading level={1} type="display-1" weight="bold">
+                <Heading level={1} type="display-1" weight="bold" className="!text-4xl sm:!text-5xl !font-extrabold !tracking-tight">
                   {profileData.name}
                 </Heading>
                 <p className="text-base sm:text-lg font-medium text-[var(--app-text-muted)]">
@@ -87,16 +87,16 @@ export default function Hero({ onOpenResume }) {
 
         {/* Compact Metrics Strip */}
         <div className="mt-10">
-          <Grid columns={{ minWidth: 160, max: 4 }} gap={3}>
+          <Grid columns={{ minWidth: 180, max: 4 }} gap={3}>
             {profileData.stats.map((stat, i) => (
               <div
                 key={i}
-                className="px-4 py-3.5 rounded-xl border border-[var(--app-border)] bg-[var(--app-card-bg)] flex items-center justify-between hover:border-emerald-500 transition-colors"
+                className="px-4 py-3.5 rounded-xl border border-[var(--app-border)] bg-[var(--app-card-bg)] flex items-center justify-between gap-3 hover:border-emerald-500 transition-colors"
               >
-                <span className="text-xs font-medium text-[var(--app-text-subtle)] uppercase tracking-wider">
+                <span className="text-[11px] font-medium text-[var(--app-text-subtle)] uppercase tracking-wider">
                   {stat.label}
                 </span>
-                <span className="text-xl font-bold text-[var(--app-text)] font-mono">
+                <span className="text-lg sm:text-xl font-bold text-[var(--app-text)] font-mono whitespace-nowrap shrink-0">
                   {stat.value}
                 </span>
               </div>
