@@ -12,6 +12,15 @@ export default function MolecularCanvas({ height = 420 }) {
   const [isPlaying, setIsPlaying] = useState(true);
   const [simMode, setSimMode] = useState('md');
   const mouseRef = useRef({ x: -9999, y: -9999, active: false });
+  const scrollOffsetRef = useRef(0);
+
+  useEffect(() => {
+    const onScroll = () => {
+      scrollOffsetRef.current = window.scrollY * 0.0035;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -77,6 +86,7 @@ export default function MolecularCanvas({ height = 420 }) {
       if (isPlaying) {
         t += 0.016;
       }
+      const activeTime = t + scrollOffsetRef.current;
 
       const cx = w / 2;
       const cy = h / 2;
@@ -89,25 +99,25 @@ export default function MolecularCanvas({ height = 420 }) {
         if (simMode === 'helix') {
           const strand = idx % 2 === 0 ? 1 : -1;
           const step = Math.floor(idx / 2) / (COUNT / 2);
-          const theta = step * Math.PI * 4 + t * 1.1;
+          const theta = step * Math.PI * 4 + activeTime * 1.1;
           const spread = Math.min(w * 0.34, 240);
           px = (step - 0.5) * spread * 2;
           py = Math.sin(theta) * 68 * strand;
           pz = Math.cos(theta) * 68 * strand;
         } else if (simMode === 'docking') {
           const isLigand = idx < 12;
-          const orbit = t * (isLigand ? 1.3 : 0.35);
+          const orbit = activeTime * (isLigand ? 1.3 : 0.35);
           const baseAngle = (idx / COUNT) * Math.PI * 2 + orbit;
-          const dist = isLigand ? 38 + Math.sin(t * 2 + idx) * 12 : 120 + (idx % 4) * 22;
+          const dist = isLigand ? 38 + Math.sin(activeTime * 2 + idx) * 12 : 120 + (idx % 4) * 22;
           px = Math.cos(baseAngle) * dist;
           py = Math.sin(baseAngle * 1.3 + n.phase) * (isLigand ? 34 : 85);
           pz = Math.sin(baseAngle) * dist;
         } else {
-          // MD Trajectory: organic thermal fluctuation + gentle rotation
-          const rot = t * 0.45;
-          const ox = n.x + Math.sin(t * 1.6 + n.phase) * 14;
-          const oy = n.y + Math.cos(t * 1.4 + n.phase) * 14;
-          const oz = n.z + Math.sin(t * 1.2 + n.phase * 1.5) * 14;
+          // MD Trajectory: organic thermal fluctuation + gentle rotation + scroll scrub
+          const rot = activeTime * 0.45;
+          const ox = n.x + Math.sin(activeTime * 1.6 + n.phase) * 14;
+          const oy = n.y + Math.cos(activeTime * 1.4 + n.phase) * 14;
+          const oz = n.z + Math.sin(activeTime * 1.2 + n.phase * 1.5) * 14;
           px = ox * Math.cos(rot) - oz * Math.sin(rot);
           py = oy;
           pz = ox * Math.sin(rot) + oz * Math.cos(rot);

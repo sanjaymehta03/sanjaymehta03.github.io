@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Theme } from '@astryxdesign/core/theme';
 import { themes, defaultThemeSlug } from './astryx-themes';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
+import ScrollStoryStage from './components/ScrollStoryStage';
 import About from './components/About';
 import ResearchShowcase from './components/ResearchShowcase';
 import Projects from './components/Projects';
@@ -24,6 +25,7 @@ export default function App() {
   });
 
   const [isResumeOpen, setIsResumeOpen] = useState(false);
+  const progressBarRef = useRef(null);
 
   useEffect(() => {
     localStorage.setItem('theme-mode', mode);
@@ -40,6 +42,27 @@ export default function App() {
     }
   }, [mode]);
 
+  // Global scroll progress bar updated at 60fps via transform
+  useEffect(() => {
+    let ticking = false;
+    const updateBar = () => {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      const pct = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${pct})`;
+      }
+      ticking = false;
+    };
+    const onScroll = () => {
+      if (!ticking) {
+        requestAnimationFrame(updateBar);
+        ticking = true;
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   const toggleMode = () => {
     setMode((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
@@ -47,7 +70,13 @@ export default function App() {
   return (
     <Theme theme={themes[defaultThemeSlug]} mode={mode}>
       <div className="min-h-screen bg-[var(--app-bg)] text-[var(--app-text)] selection:bg-emerald-500/20 selection:text-emerald-700 dark:selection:text-emerald-300 transition-colors duration-200">
-        
+        {/* Live Top Scroll Progress Bar */}
+        <div
+          ref={progressBarRef}
+          className="fixed top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-emerald-500 via-teal-400 to-blue-500 origin-left z-[60] pointer-events-none"
+          style={{ transform: 'scaleX(0)' }}
+        />
+
         {/* Navigation Bar */}
         <Navbar
           mode={mode}
@@ -58,6 +87,7 @@ export default function App() {
         {/* Main Content */}
         <main className="flex flex-col">
           <Hero onOpenResume={() => setIsResumeOpen(true)} />
+          <ScrollStoryStage />
           <About />
           <ResearchShowcase />
           <Projects />
