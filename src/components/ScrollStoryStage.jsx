@@ -81,8 +81,8 @@ export default function ScrollStoryStage() {
       .then((res) => res.text())
       .then((pdbText) => {
         if (cancelled) return;
-        viewer.addModel(pdbText, 'pdb');
-        viewer.setStyle({ hetflag: false }, { cartoon: { color: 'spectrum' } });
+        viewer.addModel(pdbText, 'pdb', { assignSecondaryStructure: true });
+        viewer.setStyle({ hetflag: false }, { cartoon: { color: 'spectrum', arrows: true } });
         viewer.setStyle(
           { resn: 'LIG' },
           {

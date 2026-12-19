@@ -8,7 +8,8 @@ const STRUCTURES = [
 ];
 
 const STYLES = [
-  { id: 'cartoon', label: 'Cartoon + Ligand' },
+  { id: 'cartoon', label: 'Helices & Sheets' },
+  { id: 'ballstick', label: 'Ball & Stick' },
   { id: 'pocket', label: 'Binding Pocket' },
   { id: 'surface', label: 'Surface' },
 ];
@@ -30,16 +31,28 @@ export default function MolecularCanvas({ height = 440 }) {
     viewer.removeAllSurfaces();
     viewer.setStyle({}, {});
 
-    // Protein cartoon
-    viewer.setStyle(
-      { hetflag: false },
-      {
-        cartoon: {
-          color: 'spectrum',
-          opacity: styleId === 'surface' ? 0.65 : 1.0,
-        },
-      }
-    );
+    if (styleId === 'ballstick') {
+      viewer.setStyle(
+        { hetflag: false },
+        {
+          stick: { colorscheme: 'Jmol', radius: 0.14 },
+          sphere: { colorscheme: 'Jmol', scale: 0.25 },
+        }
+      );
+    } else {
+      // Protein cartoon with helices & beta-sheet arrows
+      viewer.setStyle(
+        { hetflag: false },
+        {
+          cartoon: {
+            color: 'spectrum',
+            style: 'ribbon',
+            arrows: true,
+            opacity: styleId === 'surface' ? 0.65 : 1.0,
+          },
+        }
+      );
+    }
 
     // Ligand ball & stick
     if (ligResn) {
@@ -103,7 +116,7 @@ export default function MolecularCanvas({ height = 440 }) {
       .then((res) => res.text())
       .then((pdbText) => {
         if (cancelled) return;
-        viewer.addModel(pdbText, 'pdb');
+        viewer.addModel(pdbText, 'pdb', { assignSecondaryStructure: true });
         applyViewStyle(viewer, viewStyle, struct.ligResn);
         viewer.spin(isSpinning ? 'y' : false, 0.35);
         setLoading(false);
