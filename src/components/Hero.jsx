@@ -38,7 +38,12 @@ export default function Hero({ onOpenResume }) {
               </p>
 
               <HStack gap={3} wrap="wrap">
-                <Button label="Explore Work" variant="primary" size="lg" href="#projects" />
+                <a
+                  href="#projects"
+                  className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm shadow-sm transition-colors"
+                >
+                  Explore Work
+                </a>
                 <Button label="View CV" variant="secondary" size="lg" onClick={onOpenResume} />
               </HStack>
 

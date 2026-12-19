@@ -68,6 +68,12 @@ html.dark {
   --color-on-accent: #ffffff;
 }
 
+/* Override Astryx scoped accent tokens so primary buttons stay crisp emerald in all modes */
+[data-astryx-theme="neutral"] {
+  --color-accent: #059669 !important;
+  --color-on-accent: #ffffff !important;
+}
+
 /* Base Document Styling */
 html {
   scroll-behavior: smooth;
